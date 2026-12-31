@@ -1,61 +1,84 @@
 # Bloodnity Live
 
+[![Release](https://img.shields.io/github/v/release/Nagarajansampathkumar/Bloodnity?label=stable)](https://github.com/Nagarajansampathkumar/Bloodnity/releases/latest)
 [![Checks](https://github.com/Nagarajansampathkumar/Bloodnity/actions/workflows/checks.yml/badge.svg)](https://github.com/Nagarajansampathkumar/Bloodnity/actions/workflows/checks.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-26734d)](LICENSE)
 [![Unity 6](https://img.shields.io/badge/Unity-6-272b30)](unity/com.bloodnity.live)
+[![MIT](https://img.shields.io/badge/license-MIT-26734d)](LICENSE)
 
-**Preview a new sprite, tune a camera, or adjust a light while your Unity scene keeps running.** Bloodnity gives you a dockable Editor panel with per-edit Undo. It works in the existing Game view and stays out of player builds.
+**Change a sprite, camera field of view, or light intensity while your game keeps running.** Bloodnity adds a dockable panel to the Unity 6 Editor. Try a change in the Game view, check the result, and undo it without restarting Play Mode.
 
-[Download the Unity package](https://github.com/Nagarajansampathkumar/Bloodnity/raw/refs/heads/main/dist/Bloodnity-0.3.0.unitypackage) · [UPM tarball](dist/com.bloodnity.live-0.3.0.tgz) · [Release notes](CHANGELOG.md) · [Report a problem](https://github.com/Nagarajansampathkumar/Bloodnity/issues/new/choose)
-
-## Try it in a minute
-
-1. Install **one** of the options below. Allow Unity to finish compiling.
-2. Enter Play Mode and open **Window → Bloodnity → Panel**.
-3. Choose **Start local session** and **Arm live edits**.
-4. Select a perspective camera in the Hierarchy. Move the field-of-view slider and press **Apply**. Watch the Game view, then press **Undo**.
-5. Select a SpriteRenderer with a sprite. Choose **Load PNG**, then **Swap** to preview it or **Add** to compare it alongside the original.
-
-Local sessions run entirely inside Unity. No account, external process, AI assistant or network listener is required. Closing the panel leaves the session active. Use **Window → Bloodnity → Disarm** to block writes.
+The local panel works without an account, AI assistant, server, or command-line tools. It stays out of player builds.
 
 ## Install
 
-| Method | Instructions |
-| --- | --- |
-| Custom package | In **Assets → Import Package → Custom Package**, import [Bloodnity-0.3.0.unitypackage](dist/Bloodnity-0.3.0.unitypackage). Files go under `Assets/BloodnityLive`. |
-| Unity Package Manager | Use **Install package from tarball** and select [com.bloodnity.live-0.3.0.tgz](dist/com.bloodnity.live-0.3.0.tgz). This resolves Unity package dependencies automatically. |
-| Git URL | Choose **Install package from Git URL** and paste the pinned URL below. |
+**Choose one installer.** For a first install, use Unity Package Manager. It resolves the required Unity dependencies automatically.
+
+<!-- release:start -->
+### [Bloodnity Live v0.3.0](https://github.com/Nagarajansampathkumar/Bloodnity/releases/tag/v0.3.0)
+
+| Download | How to install | Verify |
+| --- | --- | --- |
+| [Package Manager (.tgz)](https://github.com/Nagarajansampathkumar/Bloodnity/releases/download/v0.3.0/com.bloodnity.live-0.3.0.tgz) | Open **Unity Package Manager**, then **+ → Install package from tarball**. Select the downloaded file. | [SHA-256](https://github.com/Nagarajansampathkumar/Bloodnity/releases/download/v0.3.0/com.bloodnity.live-0.3.0.tgz.sha256) |
+| [Custom package (.unitypackage)](https://github.com/Nagarajansampathkumar/Bloodnity/releases/download/v0.3.0/Bloodnity-0.3.0.unitypackage) | Choose **Assets → Import Package → Custom Package**, select the file and import all items. | [SHA-256](https://github.com/Nagarajansampathkumar/Bloodnity/releases/download/v0.3.0/Bloodnity-0.3.0.unitypackage.sha256) |
+
+<details>
+<summary>Prefer a pinned Git URL?</summary>
+
+In Package Manager, choose **Install package from Git URL** and paste this URL.
 
 ```text
 https://github.com/Nagarajansampathkumar/Bloodnity.git?path=/unity/com.bloodnity.live#v0.3.0
 ```
 
-The custom package requires Unity's Newtonsoft JSON package, IMGUI and Image Conversion modules. Use UPM if those dependencies are missing. The custom archive is unsigned. [Check its SHA-256](dist/Bloodnity-0.3.0.unitypackage.sha256) before importing. See the [installation and upgrade guide](docs/release.md) for local Git exclusions.
+</details>
 
-## What changes survive Play Mode?
+[All releases](https://github.com/Nagarajansampathkumar/Bloodnity/releases) · [Version tags](https://github.com/Nagarajansampathkumar/Bloodnity/tags)
+<!-- release:end -->
 
-| Control | Live behavior | Persistence |
+The custom package is unsigned and requires Newtonsoft JSON, IMGUI, and Image Conversion. For a local-only install that stays out of a game repository, [set up private Git exclusions before importing](docs/release.md#install).
+
+## Try your first edit
+
+1. After Unity finishes compiling, press **Play** and open **Window → Bloodnity → Panel**.
+2. Click **Start local session**, then **Arm live edits**.
+3. Select a perspective camera in the Hierarchy. Change **Field of view** from 60° to 72°, or choose a value that suits your scene.
+4. Click **Apply**. Check the Game view, then click **Undo** on the history row to restore the previous value.
+
+**Try an image next.** Select a SpriteRenderer or a Simple UI Image that already has a sprite. Click **Load PNG**. Choose **Swap** to replace the image or **Add** to compare it beside the original. [See PNG limits and controls](docs/images.md)
+
+No project ready? Open [sandbox](sandbox) in Unity and choose **Bloodnity Demo → Open Sandbox**. The spinning marker gives you a moving reference as you edit.
+
+## What can I change?
+
+| Target | Live controls | Can I keep the edit? |
 | --- | --- | --- |
-| Camera | Adjust perspective field of view from 20° to 110° | Eligible saved scene cameras can stage a change |
-| Light | Adjust intensity from 0 to 5 | Eligible saved scene lights can stage a change |
-| PNG | Swap a world sprite or Simple UI Image, or add a comparison child | Temporary. Disconnect restores the original when still owned by Bloodnity |
-| Registered float | A project adapter reads and writes a game-owned setting | Temporary |
+| Perspective camera | Field of view, 20°–110° | Yes, for eligible scene cameras |
+| Light | Intensity, 0–5 | Yes, for eligible scene lights |
+| World sprite or Simple UI Image | Load, swap, compare, undo | Preview only. Original assets stay unchanged |
+| Game-owned setting | Tune a float through a [custom adapter](docs/m4.md) | Live session only |
 
-To enable **Keep**, give a non-prefab camera or light a name beginning with `[Bloodnity] ` before saving the scene. Start Play from a clean scene. Keep stages one field for review. After leaving Play, use **Review → Apply & save this field**. [How staged edits work](docs/m3.md)
+**Keep a camera or light setting.** Before entering Play Mode, give the non-prefab scene object a name starting with `[Bloodnity] `, such as `[Bloodnity] Sun`. Save the scene. After applying a live change, click **Keep**. Leave Play Mode and choose **Review → Apply & save this field**. [Review and persistence guide](docs/m3.md)
 
-Undo checks the current value before restoring it. If another script has changed the target, inspect the conflict before editing again. Disconnect clears PNG previews. Numeric edits remain live until undone or Play ends. Bloodnity does not patch C# methods or prevent Unity from recompiling changed scripts.
+**End a session.** Disconnect clears image previews. Numeric edits remain until you undo them or leave Play Mode. Closing the panel leaves editing active. Use **Window → Bloodnity → Disarm** to block further writes.
 
-## Compatibility
+## Troubleshooting
 
-Bloodnity targets Unity 6. The graphical Editor and Play Mode tests ran on **macOS with Unity 6000.6.8f1**. Windows and Linux Editor configurations compiled against Unity's managed assemblies. Native Editor testing on those systems is still pending.
+| What you see | What to check |
+| --- | --- |
+| The menu is missing | Check the Unity Console for compilation errors. Remove duplicate installs and confirm the [dependencies](docs/release.md#install). |
+| A camera has no controls | Select a nonphysical perspective camera in the active scene. Orthographic zoom needs a game-specific adapter. |
+| A value changes back | Another component may own that setting. Inspect its controller before trying again. Undo protects changes made by other scripts. |
+| You need to preview a different sprite | Disconnect, reconnect and arm editing, then select the new target. |
 
-The optional external controller is separate from the local panel. Its Unix connection mode is available on macOS and Linux, with end-to-end tests run on macOS. [Controller setup](controller/USAGE.md) · [Wire protocol](protocol/README.md) · [Security](SECURITY.md)
+Bloodnity edits live values. Changing C# source can still trigger Unity recompilation and a domain reload.
 
-## Explore the project
+## Compatibility and development
 
-- Open [sandbox](sandbox) as a Unity project and choose **Bloodnity Demo → Open Sandbox**. The spinning marker gives you a moving reference while you edit.
-- Learn how to [register a game-owned setting](docs/m4.md) or [preview images](docs/images.md).
-- [Build the packages](docs/release.md), [reproduce the standalone checks](docs/standalone.md), or [contribute](CONTRIBUTING.md).
+Tested in **Unity 6000.6.8f1 on macOS**. Windows and Linux Editor configurations compiled against Unity's managed assemblies. Native Editor runs on those platforms are pending. [Test details](docs/standalone.md)
+
+The optional external controller is available on macOS and Linux, with end-to-end testing on macOS. [Controller setup](controller/USAGE.md) · [Protocol](protocol/README.md) · [Security](SECURITY.md)
+
+[Build and publish](docs/release.md#build) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md) · [Report a problem](https://github.com/Nagarajansampathkumar/Bloodnity/issues/new/choose)
 
 ## License
 

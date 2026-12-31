@@ -4,6 +4,12 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing tag at the selected commit to publish (leave blank for checks only)"
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -13,10 +19,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 tools/release_docs.py
       - run: python3 tools/verify_release.py
       - run: python3 -m unittest discover -s tests -p 'test_*.py'
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -24,14 +33,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check release version and tag commit
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          python3 tools/release_docs.py --tag "$RELEASE_TAG"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
       - name: Publish verified Unity installers
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          version=$(python3 -c 'import json;print(json.load(open("unity/com.bloodnity.live/package.json"))["version"])')
-          test "$GITHUB_REF_NAME" = "v$version"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bloodnity Live $version" \
+          version=${RELEASE_TAG#v}
+          gh release create "$RELEASE_TAG" --verify-tag --title "Bloodnity Live $version" \
             --notes-file docs/release-notes.md \
             "dist/Bloodnity-$version.unitypackage" "dist/Bloodnity-$version.unitypackage.sha256" \
             "dist/com.bloodnity.live-$version.tgz" "dist/com.bloodnity.live-$version.tgz.sha256"
