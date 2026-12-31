@@ -1,13 +1,14 @@
-# Bloodnity Live
+# Bloodnity — Keep Playing. Keep Building.
 
 [![Release](https://img.shields.io/github/v/release/Nagarajansampathkumar/Bloodnity?label=stable)](https://github.com/Nagarajansampathkumar/Bloodnity/releases/latest)
 [![Checks](https://github.com/Nagarajansampathkumar/Bloodnity/actions/workflows/checks.yml/badge.svg)](https://github.com/Nagarajansampathkumar/Bloodnity/actions/workflows/checks.yml)
 [![Unity 6](https://img.shields.io/badge/Unity-6-272b30)](unity/com.bloodnity.live)
+[![Blood controller](https://img.shields.io/badge/controller-Blood-a51d38)](controller/main.blood)
 [![MIT](https://img.shields.io/badge/license-MIT-26734d)](LICENSE)
 
-**Change a sprite, camera field of view, or light intensity while your game keeps running.** Bloodnity adds a dockable panel to the Unity 6 Editor. Try a change in the Game view, check the result, and undo it without restarting Play Mode.
+**Bloodnity Live is a Unity 6 Editor toolkit for uninterrupted game development.** Preview a sprite, adjust a light, or tune a gameplay setting while the game keeps running. See the result in the Game view and undo it without restarting Play Mode.
 
-The local panel works without an account, AI assistant, server, or command-line tools. It stays out of player builds.
+Use the standalone panel inside Unity, or automate edits with the **[optional controller built with the Blood programming language](#how-bloodnity-uses-blood)**. The panel needs no external tools, account, or AI assistant. It stays out of player builds.
 
 ## Install
 
@@ -61,6 +62,18 @@ No project ready? Open [sandbox](sandbox) in Unity and choose **Bloodnity Demo �
 
 **End a session.** Disconnect clears image previews. Numeric edits remain until you undo them or leave Play Mode. Closing the panel leaves editing active. Use **Window → Bloodnity → Disarm** to block further writes.
 
+## How Bloodnity uses Blood
+
+The local panel works entirely in C#. For a repeatable test or an external tool, choose **Connect external controller** and **Arm live edits**. Here’s how a command reaches the running scene.
+
+| Component | Role |
+| --- | --- |
+| [Python launcher](controller/bloodnity) | Finds the selected Unity Editor session and prepares an authenticated request. |
+| [Native transport written in Blood](controller/main.blood) | Uses Blood’s `std.sys.Net` to send the request over local TCP and return the Editor’s reply. |
+| [C# Editor bridge](unity/com.bloodnity.live/Editor/Bridge.cs) | Applies the edit, checks the value on a later frame, and records it for Undo. |
+
+For example, use the [sandbox adapter](sandbox/Assets/Editor/MarkerAdapter.cs) to change the spinning marker from 60° to 180° per second. Undo the change while the frame counter keeps advancing. [Controller setup](controller/USAGE.md) · [Adapter walkthrough](docs/m4.md) · [Protocol](protocol/README.md) · [Security](SECURITY.md)
+
 ## Troubleshooting
 
 | What you see | What to check |
@@ -76,7 +89,7 @@ Bloodnity edits live values. Changing C# source can still trigger Unity recompil
 
 Tested in **Unity 6000.6.8f1 on macOS**. Windows and Linux Editor configurations compiled against Unity's managed assemblies. Native Editor runs on those platforms are pending. [Test details](docs/standalone.md)
 
-The optional external controller is available on macOS and Linux, with end-to-end testing on macOS. [Controller setup](controller/USAGE.md) · [Protocol](protocol/README.md) · [Security](SECURITY.md)
+The optional external controller is available on macOS and Linux, with end-to-end testing on macOS.
 
 [Build and publish](docs/release.md#build) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md) · [Report a problem](https://github.com/Nagarajansampathkumar/Bloodnity/issues/new/choose)
 
