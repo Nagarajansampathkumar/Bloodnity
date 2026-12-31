@@ -1,0 +1,95 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Bloodnity;
+using UnityEngine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+[InitializeOnLoad]
+public static class PortableTrial
+{
+    const string Key="Bloodnity.PortableTrial";
+    static Camera lens;
+    static Light lamp;
+    static SpriteRenderer image;
+    static Sprite original;
+    static int stage, frame;
+    static string session;
+    static BindingFlags Hidden=BindingFlags.Static|BindingFlags.NonPublic;
+    static PortableTrial() { EditorApplication.update+=Step; }
+    public static void Begin()
+    {
+        double after=EditorApplication.timeSinceStartup+4;
+        void StartWhenIdle()
+        {
+            if(!Bridge.Editing || EditorApplication.timeSinceStartup<after)return;
+            EditorApplication.update-=StartWhenIdle;
+            Run();
+        }
+        EditorApplication.update+=StartWhenIdle;
+    }
+    static void Run()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        SessionState.SetBool(Key,true);
+        Panel.Open();
+        EditorApplication.EnterPlaymode();
+    }
+    static void Assert(bool ok,string why){ if(!ok)throw new Exception(why); }
+    static void Set(string prop,float old,float value)
+    {
+        var fields=(Array)typeof(Bridge).GetMethod("Controls",Hidden).Invoke(null,null);
+        var all=typeof(Bridge).GetField("fields",Hidden).GetValue(null) as System.Collections.IDictionary;
+        var f=all.Values.Cast<object>().Single(x=>(string)x.GetType().GetField("Property",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(x)==prop);
+        typeof(Bridge).GetMethod("SetFromPanel",Hidden).Invoke(null,new object[]{f,old,value});
+    }
+    static void Step()
+    {
+        if(!SessionState.GetBool(Key,false)||!Bridge.Ready||Time.frameCount<frame+5)return;
+        frame=Time.frameCount;
+        try
+        {
+            if(stage>0 && stage<10)Assert(session==Bridge.Session && Bridge.LocalOnly,"session changed");
+            switch(stage++){
+                case 0:
+                    lens=new GameObject("Ordinary camera").AddComponent<Camera>();
+                    lens.fieldOfView=60;
+                    lamp=new GameObject("Light").AddComponent<Light>();lamp.intensity=1;
+                    Bridge.StartLocal(); session=Bridge.Session;
+                    Assert(Bridge.LocalOnly && !Bridge.Armed,"local start");
+                    Assert(!File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),".bloodnity",Bridge.Pid+".json")),"manifest written");
+                    Selection.activeGameObject=lens.gameObject;
+                    Set("camera.fieldOfView",60,70);Assert(lens.fieldOfView==60 && Bridge.Rows==0,"disarmed edit");
+                    Bridge.Arm();Set("camera.fieldOfView",60,70);break;
+                case 1:
+                    Assert(lens.fieldOfView==70,"camera");
+                    Selection.activeGameObject=lamp.gameObject;
+                    Set("light.intensity",1,2);break;
+                case 2:
+                    Assert(lamp.intensity==2,"light");
+                    image=new GameObject("Test").AddComponent<SpriteRenderer>();
+                    original=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,2,2),Vector2.one*.5f,2);
+                    image.sprite=original;
+                    string path="Library/Bloodnity portable α.png";
+                    File.WriteAllBytes(path,Texture2D.blackTexture.EncodeToPNG());
+                    try { Bridge.LoadPng(image,path); } finally { File.Delete(path); }
+                    Set("image.swap",0,1);break;
+                case 3: Assert(image.sprite!=original,"swap");Set("image.add",0,1);break;
+                case 4: Assert(image.transform.childCount==1,"add");Bridge.UndoRow(3);break;
+                case 5: Assert(image.transform.childCount==0,"remove");Bridge.UndoRow(2);break;
+                case 6: Assert(image.sprite==original,"restore");Bridge.UndoRow(1);break;
+                case 7: Assert(lamp.intensity==1,"restore light");Bridge.UndoRow(0);break;
+                case 8: Assert(lens.fieldOfView==60,"restore camera");Set("image.swap",0,1);break;
+                case 9: Assert(image.sprite!=original,"repeat swap");Bridge.Disconnect();break;
+                case 10:
+                    Assert(image.sprite==original && !Bridge.Connected && Bridge.Rows==0,"disconnect");
+                    Bridge.StartLocal();Assert(Bridge.LocalOnly && Bridge.Session!=session && !Bridge.Armed,"reconnect");
+                    Bridge.Disconnect(); Debug.Log("PASS portable panel: disarm, camera, light, PNG, add, undo, disconnect and reconnect");
+                    EditorApplication.Exit(0);break;
+            }
+        }
+        catch(Exception e){Debug.LogException(e);EditorApplication.Exit(1);}
+    }
+}

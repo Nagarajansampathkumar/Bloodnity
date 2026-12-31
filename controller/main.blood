@@ -1,0 +1,42 @@
+namespace bloodnity
+
+fn single_frame(data: [u8]) -> bool {
+    if data.len() < 2 || data.len() > 65537 { return false }
+    let last = data.len() - 1
+    for i in 0u64..last {
+        if data[i] == 10u8 { return false }
+    }
+    data[last] == 10u8
+}
+
+test "transport accepts only one complete request" {
+    assert single_frame("{}\n")
+    assert !single_frame("{}\n{}\n")
+    assert !single_frame("{}")
+    assert !single_frame("\n")
+}
+
+// The launcher supplies one authenticated frame on stdin, never argv.
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Net }
+    fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    let args = std.os.args()
+    if args.len() != 1 { return }
+    let port = std.num.parse_u64(args[0])?
+    if port == 0 || port > 65535 { return }
+    let request = std.sys.Stdio.read_all_bytes(65537)?
+    if !single_frame(request.view_of()) { return }
+    let fd = std.sys.Net.connect(std.sys.SocketAddr.localhost(port.to_u16()), Option.None)?
+    defer std.sys.Net.close_quiet(move fd)
+    std.sys.Net.send(fd, request.view_of())?
+    let reply = std.bytes.Bytes.new()
+    while reply.len() < 65537 {
+        let start = reply.len()
+        if std.sys.Net.recv_upto(fd, mut reply, 65537 - start)? == 0 { return }
+        for i in start..reply.len() {
+            if reply.view_of()[i] == 10u8 {
+                std.sys.Stdio.write_out(reply.view_of()[0..i+1])?
+                return
+            }
+        }
+    }
+}

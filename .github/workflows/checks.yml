@@ -1,0 +1,37 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/verify_release.py
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+  release:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish verified Unity installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json;print(json.load(open("unity/com.bloodnity.live/package.json"))["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bloodnity Live $version" \
+            --notes-file docs/release-notes.md \
+            "dist/Bloodnity-$version.unitypackage" "dist/Bloodnity-$version.unitypackage.sha256" \
+            "dist/com.bloodnity.live-$version.tgz" "dist/com.bloodnity.live-$version.tgz.sha256"

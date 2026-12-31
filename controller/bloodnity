@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+import json
+import os
+import stat
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+TCP = Path(__file__).resolve().with_name('.bloodnity-tcp')
+
+
+def fail(status):
+    print(json.dumps(dict(version=1, status=status)))
+    sys.exit(2)
+
+
+def main(project, body):
+    try:
+        request = json.loads(body)
+    except (ValueError, RecursionError):
+        fail('invalid_request')
+    if (not Path(project).is_absolute() or not isinstance(request, dict)
+            or not all(isinstance(request.get(k), str) and request[k] for k in ('op', 'id'))
+            or 'token' in request or 'version' in request or 'deadline' in request
+            or not isinstance(request.get('session', '-'), str) or not request.get('session', '-')):
+        fail('invalid_request')
+    try:
+        if 'editorPid' in request and (type(request['editorPid']) is not int or request['editorPid'] <= 0):
+            fail('invalid_request')
+        editor = discover(Path(project).resolve(), request.pop('editorPid', None))
+    except (ValueError, OSError, RuntimeError, TypeError, KeyError):
+        fail('invalid_manifest')
+    exchange(editor, request)
+
+
+def discover(project, pid=None):
+    matches = []
+    for path in (Path.home() / '.bloodnity').glob('*.json'):
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            fail('insecure_manifest')
+        with path.open('rb') as stream:
+            data = stream.read(65537)
+        if len(data) > 65536:
+            fail('invalid_manifest')
+        editor = json.loads(data)
+        if not isinstance(editor, dict) or not Path(editor['project']).is_absolute():
+            fail('invalid_manifest')
+        if Path(editor['project']).resolve() == project:
+            if (type(editor.get('version')) is not int or editor['version'] != 1
+                    or type(editor.get('pid')) is not int or not 0 < editor['pid'] <= 2147483647
+                    or str(editor['pid']) != path.stem
+                    or type(editor.get('port')) is not int or not 1 <= editor['port'] <= 65535
+                    or not all(isinstance(editor.get(k), str) and editor[k] for k in ('token', 'session'))):
+                fail('invalid_manifest')
+            try:
+                os.kill(editor['pid'], 0)
+            except ProcessLookupError:
+                continue
+            if pid is None or pid == editor['pid']:
+                matches.append(editor)
+    if len(matches) != 1:
+        fail('ambiguous_session' if matches else 'no_session')
+    return matches[0]
+
+
+def exchange(editor, request):
+    request.update(version=1, token=editor['token'], session=request.get('session', editor['session']),
+                   deadline=time.time_ns() // 1000000 + 2000)
+    try:
+        wire = json.dumps(request, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode() + b'\n'
+    except (ValueError, RecursionError):
+        fail('invalid_request')
+    if len(wire) > 65537:
+        fail('invalid_request')
+    try:
+        result = subprocess.run([TCP, str(editor['port'])], input=wire,
+                                capture_output=True, timeout=2)
+    except subprocess.TimeoutExpired:
+        fail('timeout')
+    except OSError:
+        fail('transport_error')
+    if result.returncode:
+        fail('transport_error')
+    try:
+        reply = json.loads(result.stdout.decode('utf-8'))
+        text = json.dumps(reply, allow_nan=False, separators=(',', ':'))
+    except (ValueError, RecursionError):
+        fail('invalid_response')
+    if (not isinstance(reply, dict) or type(reply.get('version')) is not int
+            or reply['version'] != 1 or reply.get('id') != request['id']
+            or reply.get('session') != editor['session']
+            or not isinstance(reply.get('status'), str) or not reply['status']
+            or json.dumps(editor['token'])[1:-1] in text):
+        fail('invalid_response')
+    print(text)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3:
+        fail('usage')
+    main(*sys.argv[1:])

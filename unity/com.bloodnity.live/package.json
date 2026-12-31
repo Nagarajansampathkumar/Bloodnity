@@ -1,0 +1,28 @@
+{
+  "name": "com.bloodnity.live",
+  "version": "0.3.0",
+  "displayName": "Bloodnity Live",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.1",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "description": "Preview PNGs, tune cameras and lights, and undo edits during Play Mode. Standalone Unity Editor panel for Windows, macOS and Linux.",
+  "keywords": [
+    "editor",
+    "playmode",
+    "sprites"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Nagarajan Sampathkumar"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nagarajansampathkumar/Bloodnity.git",
+    "directory": "unity/com.bloodnity.live"
+  },
+  "documentationUrl": "https://github.com/Nagarajansampathkumar/Bloodnity#readme",
+  "changelogUrl": "https://github.com/Nagarajansampathkumar/Bloodnity/blob/main/CHANGELOG.md"
+}

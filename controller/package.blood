@@ -1,0 +1,7 @@
+Package {
+    name: "bloodnity"
+    version: "0.1.0"
+    entry: "bloodnity.main"
+    caps: [.Stdio, .Env, .Net]
+    toolchain: "0.0.28"
+}
